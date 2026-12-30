@@ -11,7 +11,7 @@ Marking a number that has been called. Completing a row or a column is also a ch
 
 ## What items does it add?
 
-- `Bingo Draw`: lets you call the next ball.
+- `Bingo Draw`: lets you call the next ball. `extra_draws` adds more than you need, to make the game easier.
 - `Confetti`: filler, does nothing.
 
 ## What is the goal?

@@ -33,17 +33,20 @@
       <Expander Name="YamlExpander" Header="Create a player file (YAML)" HorizontalAlignment="Stretch" Margin="0,12,0,0">
         <StackPanel Spacing="8">
           <TextBlock Text="Archipelago needs this file to generate your game." Classes="dim" TextWrapping="Wrap"/>
-          <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+          <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="6">
             <TextBlock Text="Player name" VerticalAlignment="Center"/>
             <TextBox Grid.Column="1" Text="{Binding YamlName}" MaxLength="16" AutomationProperties.Name="Player name"/>
             <TextBlock Grid.Row="1" Text="Highest number" VerticalAlignment="Center"/>
             <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding YamlMaxNumber}" Minimum="50" Maximum="100" FormatString="0"/>
             <TextBlock Grid.Row="2" Text="Starting balls" VerticalAlignment="Center"/>
             <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding YamlStartingBalls}" Minimum="1" Maximum="25" FormatString="0"/>
-            <TextBlock Grid.Row="3" Text="Lines to win" VerticalAlignment="Center"/>
-            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding YamlGoalLines}" Minimum="1" Maximum="{Binding YamlAvailableLines}"
+            <TextBlock Grid.Row="3" Text="Extra draws" VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding YamlExtraDraws}" Minimum="0" Maximum="{Binding YamlExtraRoom}" FormatString="0"/>
+            <TextBlock Grid.Row="4" Text="Lines to win" VerticalAlignment="Center"/>
+            <NumericUpDown Grid.Row="4" Grid.Column="1" Value="{Binding YamlGoalLines}" Minimum="1" Maximum="{Binding YamlAvailableLines}"
                            FormatString="0" IsEnabled="{Binding !YamlCompleteAll}"/>
           </Grid>
+          <TextBlock Text="{Binding YamlDrawsText}" Classes="dim" TextWrapping="Wrap"/>
           <CheckBox Content="Win by marking the whole board" IsChecked="{Binding YamlCompleteAll}"/>
           <CheckBox Content="Rows and columns are checks too" IsChecked="{Binding YamlLineChecks}"/>
           <Button Content="Save file..." Click="SaveYaml"/>

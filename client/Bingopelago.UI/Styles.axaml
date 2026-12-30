@@ -60,6 +60,14 @@
     <Setter Property="Background" Value="{StaticResource Peach}"/>
     <Setter Property="Foreground" Value="{StaticResource Crust}"/>
   </Style>
+  <!-- An outline, so that it can be seen on top of any other state. -->
+  <Style Selector="Button.number.hinted">
+    <Setter Property="BorderBrush" Value="{StaticResource Mauve}"/>
+    <Setter Property="BorderThickness" Value="3"/>
+  </Style>
+  <Style Selector="Button.number.hinted:pointerover /template/ ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource Mauve}"/>
+  </Style>
   <Style Selector="Button.number.sent /template/ ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Blue}"/>
     <Setter Property="Foreground" Value="{StaticResource Crust}"/>

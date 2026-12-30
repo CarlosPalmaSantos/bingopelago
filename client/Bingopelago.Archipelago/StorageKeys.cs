@@ -13,5 +13,6 @@ public static class StorageKeys
 
     // Read-only keys provided by the Archipelago server.
     public static string SlotData(int slot) => $"_read_slot_data_{slot}";
+    public static string Hints(int team, int slot) => $"_read_hints_{team}_{slot}";
     public static string ClientStatus(int team, int slot) => $"_read_client_status_{team}_{slot}";
 }

@@ -130,6 +130,66 @@ public sealed class RealServerTests
         {
             foreach (var player in players) await player.DisposeAsync();
             if (!server.HasExited) server.Kill(entireProcessTree: true);
+            await server.WaitForExitAsync(); // the next test uses the same port
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task HintsComeFromTheServer()
+    {
+        if (Env("BINGO_AP_DIR") is null) return;
+        var folder = Directory.CreateTempSubdirectory("bingo-");
+        var seed = Path.Combine(folder.FullName, "seed.zip");
+        File.Copy(Env("BINGO_AP_SEED")!, seed);
+        var server = StartServer(seed);
+        var players = new List<BingoController>();
+        try
+        {
+            await WaitForPort(server);
+            foreach (var slot in Env("BINGO_AP_SLOTS")!.Split(','))
+            {
+                var player = await BingoController.ConnectAsync(new ArchipelagoLink(new ConnectionSettings($"ws://127.0.0.1:{Port}", slot, null)));
+                player.Start();
+                players.Add(player);
+            }
+            await MockTests.Until(() => players.All(p => p.Hints is { Points: 0, Hints.Count: 0, Cost: > 0 }), "empty hints");
+
+            var asker = players[0];
+            foreach (var player in players) player.AutoCall = true;
+            await MockTests.Until(() =>
+            {
+                foreach (var player in players) player.MarkAllCalled();
+                return asker.Hints!.CanAsk;
+            }, "enough points", 30);
+            foreach (var player in players) player.AutoCall = false;
+            await MockTests.Until(() => players.All(p => p.Read((g, _) => g.PendingChecks.Count == 0)), "quiet");
+            await Task.Delay(300);
+
+            var before = asker.Hints!;
+            asker.AskHint();
+            await MockTests.Until(() => asker.Hints!.Hints.Any(h => !h.IsFound) && asker.Hints.Points == before.Points - before.Cost, "the hint and its price");
+            var hint = asker.Hints!.Hints.First(h => !h.IsFound);
+            Assert.True(hint.IsForMe);
+            Assert.Equal("Bingo Draw", hint.Item);
+            var finder = players.Single(p => p.Login.PlayerName == hint.Finder);
+            await MockTests.Until(() => finder.Hints!.Hints.Any(h => h.IsInMyChecks && h.LocationId == hint.LocationId), "the finder seeing it");
+            Assert.Equal(Bingopelago.Core.Ids.LocationName(hint.LocationId), hint.Location);
+            if (Bingopelago.Core.Ids.TryGetNumber(hint.LocationId, out var number))
+                Assert.Equal(asker.Login.PlayerName, (await finder.GetRewardsAsync())[number].Receiver);
+
+            foreach (var player in players) player.AutoCall = true;
+            await MockTests.Until(() =>
+            {
+                foreach (var player in players) player.MarkAllCalled();
+                return asker.Hints!.Hints.Single(h => h.LocationId == hint.LocationId && h.Finder == hint.Finder).IsFound;
+            }, "the hint being marked as found", 30);
+        }
+        finally
+        {
+            foreach (var player in players) await player.DisposeAsync();
+            if (!server.HasExited) server.Kill(entireProcessTree: true);
+            await server.WaitForExitAsync(); // the next test uses the same port
             folder.Delete(recursive: true);
         }
     }

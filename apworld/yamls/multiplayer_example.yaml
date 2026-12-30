@@ -21,6 +21,7 @@ Bingopelago:
   goal: complete_all
   line_checks: true
   starting_balls: 10
+  extra_draws: 10
 ---
 name: Marta
 game: Bingopelago

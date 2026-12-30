@@ -21,6 +21,10 @@ Yellow numbers have been called: click them to send their check. "Call ball" use
 Receiving a `Confetti` makes confetti fall over the window. It has no effect on the game, and the ones you received while
 the app was closed are not repeated.
 
+Every check gives hint points. "Get hint" spends them on Archipelago's own `!hint`: the server tells you
+where one of your draws is. The panel lists the hints still to be found, and numbers of your board that hold a hinted
+item have a purple outline and show what they give, even with "Show rewards" off.
+
 "Show rewards" writes on each number what it gives. Hover over a number to see who receives it, also in small windows
 where the text does not fit. It is off by default because it reveals the contents of your checks. It creates no hints
 and sends no checks.
@@ -113,12 +117,13 @@ arrive out of order without changing the result. The called numbers are never st
 entries of `draw_order`. The server's own list of checked locations decides which checks are done.
 
 To show other players, the client also reads `_read_slot_data_{slot}` and `_read_client_status_{team}_{slot}`,
-which Archipelago provides.
+and `_read_hints_{team}_{slot}` for its own hints, which Archipelago provides.
 
 ### Logic
 
 Number *k* of the draw order needs *k* balls, and a line needs the balls for all its numbers. The pool has
-`max_number - starting_balls` draws, exactly enough for the whole board. Every draw opens at least one more number,
+`max_number - starting_balls` draws, exactly enough for the whole board, plus `extra_draws` that can be missed. The extra
+ones replace Confetti, so there is only room for `starting_balls` of them, plus one per row and column with `line_checks`. Every draw opens at least one more number,
 so there is always a reachable check for the next one.
 
 ## Layout

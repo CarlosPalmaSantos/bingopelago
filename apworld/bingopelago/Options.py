@@ -47,6 +47,18 @@ class StartingBalls(Range):
     default = 5
 
 
+class ExtraDraws(Range):
+    """Bingo Draws added on top of the ones needed to call the whole board, to make the game easier.
+
+    A board of 100 numbers needs 100 balls. With 10 extra draws the multiworld has 110, so you can finish without
+    finding 10 of them. They take the place of Confetti: there is room for as many as your Starting Balls, plus one
+    for each row and column when Line Checks is on. Any above that are left out."""
+    display_name = "Extra Draws"
+    range_start = 0
+    range_end = 45
+    default = 0
+
+
 @dataclass
 class BingoOptions(PerGameCommonOptions):
     max_number: MaxNumber
@@ -54,10 +66,11 @@ class BingoOptions(PerGameCommonOptions):
     goal_lines: GoalLines
     line_checks: LineChecks
     starting_balls: StartingBalls
+    extra_draws: ExtraDraws
     start_inventory_from_pool: StartInventoryPool
 
 
 option_groups = [
-    OptionGroup("Board", [MaxNumber, LineChecks, StartingBalls]),
+    OptionGroup("Board", [MaxNumber, LineChecks, StartingBalls, ExtraDraws]),
     OptionGroup("Goal", [Goal, GoalLines]),
 ]

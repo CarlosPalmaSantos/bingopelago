@@ -29,6 +29,7 @@ public sealed class MockLink : IBingoLink
     public event Action<IReadOnlyCollection<long>>? ChecksConfirmed;
     public event Action<int>? AppliedChanged;
     public event Action<PeerProgress>? PeerChanged;
+    public event Action<HintState>? HintsChanged;
     public event Action<string>? Message;
     public event Action? ConfettiReceived;
 
@@ -73,6 +74,11 @@ public sealed class MockLink : IBingoLink
         if (_online) _room.Finish(Slot);
     }
 
+    public void AskHint()
+    {
+        if (_online) _room.AskHint(Slot);
+    }
+
     public Task<IReadOnlyDictionary<long, Reward>> GetRewardsAsync(IReadOnlyCollection<long> locations) => _online
         ? Task.FromResult(_room.Scout(Slot, locations))
         : Task.FromException<IReadOnlyDictionary<long, Reward>>(new IOException("There is no connection."));
@@ -91,6 +97,7 @@ public sealed class MockLink : IBingoLink
     internal void RaisePeer(PeerProgress peer) => Raise(() => PeerChanged?.Invoke(peer));
     internal void RaiseMessage(string text) => Raise(() => Message?.Invoke(text));
 
+    internal void RaiseHints(HintState hints) => Raise(() => HintsChanged?.Invoke(hints));
     internal void RaiseConfetti() => Raise(() => ConfettiReceived?.Invoke());
 
     private void Raise(Action raise) => _events.Writer.TryWrite(raise);

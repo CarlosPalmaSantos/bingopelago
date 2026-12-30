@@ -46,11 +46,18 @@ public sealed class UiTests
             Assert.False(main.Connection.ConnectCommand.CanExecute(null));
             window.GetVisualDescendants().OfType<Expander>().Single(e => e.Name == "YamlExpander").IsExpanded = true;
             Assert.Null(main.Connection.CreateYaml());
+            (main.Connection.YamlMaxNumber, main.Connection.YamlExtraDraws) = (100, 10);
             await Task.Delay(400);
             Shot(window, "connection_yaml");
             main.Connection.YamlName = "Ana";
             Assert.Contains("name: 'Ana'", main.Connection.CreateYaml());
             Assert.Null(main.Connection.YamlError);
+            Assert.Contains("extra_draws: 10", main.Connection.CreateYaml());
+            main.Connection.YamlLineChecks = false; // less room: the form follows
+            Assert.Equal(5, main.Connection.YamlExtraDraws);
+            main.Connection.YamlGoalLines = 20;
+            main.Connection.YamlMaxNumber = 50;
+            Assert.Equal(15, main.Connection.YamlGoalLines);
             window.GetVisualDescendants().OfType<Expander>().Single(e => e.Name == "YamlExpander").IsExpanded = false;
             window.GetVisualDescendants().OfType<Expander>().Single(e => e.Name == "MockExpander").IsExpanded = true;
             await Task.Delay(400);
@@ -74,15 +81,24 @@ public sealed class UiTests
                 board.MarkCalledCommand.Execute(null);
                 await Task.Delay(60);
             }
+            board.AutoCall = false;
+            await Until(() => board.AskHintCommand.CanExecute(null), "enough points for a hint");
+            board.AskHintCommand.Execute(null);
+            Assert.False(board.AskHintCommand.CanExecute(null)); // a double click must not pay twice
+            await Until(() => board.Hints.Count == 1, "the hint");
+            var hinted = board.Numbers.Where(n => n.IsHinted).Select(n => n.Number).ToHashSet();
+            if (board.Hints[0].Place.StartsWith("Number"))
+                Assert.Equal(board.Hints[0].Place, $"Number {board.Numbers.Single(n => n.IsHinted).Number}");
             Shot(window, "game_wide");
-            Assert.All(board.Numbers, n => Assert.Null(n.RewardText));
+            board.AutoCall = true;
+            Assert.All(board.Numbers, n => Assert.Equal(hinted.Contains(n.Number) ? "Bingo Draw" : null, n.RewardText));
             board.ShowRewards = true;
             await Until(() => board.Numbers.All(n => n.RewardText is not null), "the rewards");
             Assert.Contains("Gives", board.Numbers[0].Description);
             Shot(window, "game_rewards");
             board.ShowRewards = false;
-            Assert.All(board.Numbers, n => Assert.Null(n.RewardText));
-            Assert.DoesNotContain("Gives", board.Numbers[0].Description);
+            Assert.All(board.Numbers, n => Assert.Equal(hinted.Contains(n.Number) ? "Bingo Draw" : null, n.RewardText));
+            Assert.All(board.Numbers, n => Assert.DoesNotContain("Gives", n.Description));
             board.ShowRewards = true;
             (window.Width, window.Height) = (380, 640);
             Shot(window, "game_narrow");
@@ -95,6 +111,7 @@ public sealed class UiTests
                 board.MarkCalledCommand.Execute(null);
                 return board.GoalText.StartsWith("Bingo!");
             }, "the goal");
+            await Until(() => board.Hints.Count == 0 && !board.Numbers.Any(n => n.IsHinted), "the hint disappearing once found");
             Shot(window, "game_bingo");
 
             var confetti = window.GetVisualDescendants().OfType<ConfettiOverlay>().Single();

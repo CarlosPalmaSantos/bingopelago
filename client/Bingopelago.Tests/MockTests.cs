@@ -73,6 +73,29 @@ public sealed class MockTests
     }
 
     [Fact]
+    public async Task HintsCostPointsAndTellTheTruth()
+    {
+        var (_, _, players) = await Open(new MockOptions(3, StartingBalls: 25, Seed: "hints"));
+        var ana = players[0];
+        await Until(() => ana.Hints is not null && Get(ana, g => g.AvailableBalls == 25), "first state");
+        ana.AskHint(); // no points yet
+        ana.CallAll();
+        ana.MarkAllCalled();
+        await Until(() => ana.Hints!.CanAsk && ana.Hints.Points >= 25, "points");
+        Assert.Empty(ana.Hints!.Hints);
+        var before = ana.Hints.Points;
+        ana.AskHint();
+        await Until(() => ana.Hints!.Hints.Count == 1, "the hint");
+        var hint = ana.Hints!.Hints[0];
+        Assert.Equal(before - ana.Hints.Cost, ana.Hints.Points);
+        Assert.True(hint.IsForMe);
+        var finder = players.Single(p => p.Login.PlayerName == hint.Finder);
+        if (finder != ana) await Until(() => finder.Hints!.Hints.Any(h => h.IsInMyChecks && h.LocationId == hint.LocationId), "the finder seeing it");
+        if (Ids.TryGetNumber(hint.LocationId, out var number)) Assert.Equal("Ana", (await finder.GetRewardsAsync())[number].Receiver);
+        foreach (var player in players) await player.DisposeAsync();
+    }
+
+    [Fact]
     public async Task ReopeningTheSameSlotRestoresItsState()
     {
         var (room, _, players) = await Open(new MockOptions(1));

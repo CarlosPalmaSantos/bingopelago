@@ -48,6 +48,26 @@ class TestCompleteAll(BingoTestBase):
         self.assertBeatable(True)
 
 
+class TestExtraDraws(BingoTestBase):
+    options = {"max_number": 100, "goal": "complete_all", "extra_draws": 10}
+
+    def test_ten_can_be_missed(self) -> None:
+        draws = self.get_items_by_name("Bingo Draw")
+        self.assertEqual(len(draws) + 5, 110)
+        self.collect(draws[:-11])
+        self.assertBeatable(False)
+        self.collect(draws[-11])
+        self.assertBeatable(True)
+
+
+class TestExtraDrawsWithoutRoom(BingoTestBase):
+    options = {"max_number": 100, "line_checks": False, "starting_balls": 5, "extra_draws": 45}
+
+    def test_limited_to_the_fillers(self) -> None:
+        self.assertEqual({i.name for i in self.multiworld.itempool}, {"Bingo Draw"})
+        self.assertEqual(len(self.multiworld.itempool), 100)
+
+
 class TestSmallBoard(BingoTestBase):
     options = {"max_number": 55, "goal": "lines", "goal_lines": 16, "starting_balls": 25}
 

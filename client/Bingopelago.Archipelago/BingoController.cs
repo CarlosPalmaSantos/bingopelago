@@ -15,6 +15,7 @@ public sealed class BingoController : IAsyncDisposable
     private bool _autoCall;
     private bool _appliedKnown;
     private bool _goalAnnounced;
+    private HintState? _hints;
 
     private BingoController(IBingoLink link, LoginInfo login)
     {
@@ -30,6 +31,7 @@ public sealed class BingoController : IAsyncDisposable
         });
         link.ChecksConfirmed += OnConfirmed;
         link.PeerChanged += peer => Update(() => _peers[peer.Slot] = peer);
+        link.HintsChanged += hints => Update(() => _hints = hints);
         link.Message += text => Logged?.Invoke(text);
         link.ConfettiReceived += () => ConfettiReceived?.Invoke();
         _resend = new Timer(_ => ResendPending(), null, ResendInterval, ResendInterval);
@@ -62,6 +64,14 @@ public sealed class BingoController : IAsyncDisposable
         get { lock (_gate) return _autoCall; }
         set => Update(() => _autoCall = value);
     }
+
+    /// <summary>Null until the server has sent them.</summary>
+    public HintState? Hints
+    {
+        get { lock (_gate) return _hints; }
+    }
+
+    public void AskHint() => _link.AskHint();
 
     public void CallNext() => Update(() => Call(1));
 

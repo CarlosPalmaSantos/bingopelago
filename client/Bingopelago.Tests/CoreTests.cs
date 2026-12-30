@@ -101,11 +101,14 @@ public sealed class CoreTests
         string[] names = ["Ana", "O'Neil: #1", "yes", "123", "Ñandú {x}", "- a\"b\\c"];
         for (var i = 0; i < names.Length; i++)
         {
-            var yaml = PlayerYaml.Create(names[i], 50 + i * 10, i % 2 == 0 ? GoalType.Lines : GoalType.CompleteAll, 15, i % 3 == 0, 1 + i);
+            var yaml = PlayerYaml.Create(names[i], 50 + i * 10, i % 2 == 0 ? GoalType.Lines : GoalType.CompleteAll, 15, i % 3 == 0, 1 + i, 1 + i);
             Assert.Contains($"  max_number: {50 + i * 10}\n", yaml);
             if (Environment.GetEnvironmentVariable("BINGO_YAMLS") is { Length: > 0 } folder)
                 File.WriteAllText(Path.Combine(folder, PlayerYaml.FileName(names[i])), yaml);
         }
+        Assert.Contains("  extra_draws: 10\n", PlayerYaml.Create("Ana", 100, GoalType.CompleteAll, 5, true, 5, 10));
+        Assert.Equal(25, PlayerYaml.MaxExtraDraws(100, true, 5));
+        Assert.Throws<FormatException>(() => PlayerYaml.Create("Ana", 100, GoalType.Lines, 5, false, 5, 6));
         Assert.Equal("a_b.yaml", PlayerYaml.FileName(" a/b. "));
         Assert.Throws<FormatException>(() => PlayerYaml.Create(" ", 99, GoalType.Lines, 5, true, 5));
         Assert.Throws<FormatException>(() => PlayerYaml.Create("Ana", 50, GoalType.Lines, 16, true, 5));

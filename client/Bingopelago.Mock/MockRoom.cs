@@ -17,6 +17,9 @@ public sealed class MockRoom
 
     private readonly object _gate = new();
     private readonly List<Slot> _slots = [];
+    /// <summary>Checks with a draw, from the easiest to reach to the hardest.</summary>
+    private readonly List<(int Slot, long Location)> _drawLocations = [];
+    private readonly List<(int Slot, long Location)> _hinted = [];
     private readonly Dictionary<(int Slot, long Location), (int Receiver, long Item)> _placements = [];
 
     public MockRoom(MockOptions options)
@@ -60,6 +63,7 @@ public sealed class MockRoom
             link.RaiseDraws(slot.Draws);
             link.RaiseApplied(slot.Applied);
             foreach (var peer in _slots.Where(s => s != slot)) link.RaisePeer(Progress(peer));
+            link.RaiseHints(Hints(slot));
         }
     }
 
@@ -87,6 +91,7 @@ public sealed class MockRoom
                 foreach (var link in _slots[receiver - 1].Links) link.RaiseConfetti();
                 Broadcast($"{slot.Name} found their Confetti"); // the mock always leaves confetti with its finder
             }
+            NotifyHints();
         }
     }
 
@@ -96,6 +101,45 @@ public sealed class MockRoom
             var (receiver, item) = _placements[(number, id)];
             return new Reward(item == Ids.BingoDraw ? "Bingo Draw" : "Confetti", _slots[receiver - 1].Name, receiver == number);
         });
+
+    /// <summary>Like the server: one point per check, a cost of 10% of the checks, and the easiest draws first.</summary>
+    internal void AskHint(int number)
+    {
+        lock (_gate)
+        {
+            var slot = _slots[number - 1];
+            var state = Hints(slot);
+            if (!state.CanAsk)
+            {
+                foreach (var link in slot.Links) link.RaiseMessage($"You can't afford the hint. You have {state.Points} points and need at least {state.Cost}.");
+                return;
+            }
+            var hidden = _drawLocations.Where(d => _placements[d].Receiver == number && !_hinted.Contains(d) && !_slots[d.Slot - 1].Checks.Contains(d.Location)).ToArray();
+            if (hidden.Length == 0) return;
+            _hinted.Add(hidden[0]);
+            slot.HintsUsed++;
+            Broadcast($"[Hint]: {slot.Name}'s Bingo Draw is at {Ids.LocationName(hidden[0].Location)} in {_slots[hidden[0].Slot - 1].Name}'s World.");
+            NotifyHints();
+        }
+    }
+
+    private void NotifyHints()
+    {
+        foreach (var slot in _slots)
+            foreach (var link in slot.Links) link.RaiseHints(Hints(slot));
+    }
+
+    private HintState Hints(Slot slot)
+    {
+        var cost = Math.Max(1, _placements.Keys.Count(k => k.Slot == slot.Number) / 10);
+        var hints = _hinted.Where(h => h.Slot == slot.Number || _placements[h].Receiver == slot.Number).Select(h =>
+        {
+            var (receiver, finder) = (_slots[_placements[h].Receiver - 1], _slots[h.Slot - 1]);
+            return new HintInfo("Bingo Draw", receiver.Name, receiver == slot, finder.Name, finder == slot, h.Location,
+                Ids.LocationName(h.Location), finder.Checks.Contains(h.Location));
+        }).ToArray();
+        return new HintState(hints, slot.Checks.Count - cost * slot.HintsUsed, cost);
+    }
 
     internal void SetApplied(int number, int applied)
     {
@@ -167,6 +211,7 @@ public sealed class MockRoom
             var receiver = waiting[random.Next(waiting.Length)];
             var index = random.Next(open.Count);
             _placements[open[index]] = (receiver.Number, Ids.BingoDraw);
+            _drawLocations.Add(open[index]);
             open.RemoveAt(index);
             balls[receiver.Number]++;
             Open(receiver);
@@ -195,6 +240,7 @@ public sealed class MockRoom
         public HashSet<long> Checks { get; } = [];
         public HashSet<long> Marks { get; } = [];
         public int Draws { get; set; }
+        public int HintsUsed { get; set; }
         public int Applied { get; set; }
         public bool Finished { get; set; }
     }

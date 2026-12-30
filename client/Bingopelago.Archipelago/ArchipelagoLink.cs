@@ -27,6 +27,7 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
     private ArchipelagoSession? _session;
     private LoginInfo? _login;
     private int _draws;
+    private Hint[]? _hints;
     private int? _applied;
     private long _lastPacket;
     private bool _started;
@@ -37,6 +38,7 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
     public event Action<IReadOnlyCollection<long>>? ChecksConfirmed;
     public event Action<int>? AppliedChanged;
     public event Action<PeerProgress>? PeerChanged;
+    public event Action<HintState>? HintsChanged;
     public event Action<string>? Message;
     public event Action? ConfettiReceived;
 
@@ -70,6 +72,8 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
             new OperationSpecification { OperationType = OperationType.Update, Value = new JArray(locations) });
 
     public void SendGoal() => Send(new StatusUpdatePacket { Status = ArchipelagoClientState.ClientGoal });
+
+    public void AskHint() => Send(new SayPacket { Text = "!hint Bingo Draw" });
 
     public async Task<IReadOnlyDictionary<long, Reward>> GetRewardsAsync(IReadOnlyCollection<long> locations)
     {
@@ -260,9 +264,13 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
                     _missingOnServer = _checks.Except(connected.LocationsChecked).ToArray();
                     _checks.UnionWith(connected.LocationsChecked);
                     break;
-                case RoomUpdatePacket { CheckedLocations: { } locations }:
-                    _checks.UnionWith(locations);
-                    if (_started) ChecksConfirmed?.Invoke(_checks.ToArray());
+                case RoomUpdatePacket update:
+                    if (update.CheckedLocations is { } locations)
+                    {
+                        _checks.UnionWith(locations);
+                        if (_started) ChecksConfirmed?.Invoke(_checks.ToArray());
+                    }
+                    if (update.HintPoints.HasValue || update.HintCostPercentage.HasValue) RaiseHints(session);
                     break;
                 case ReceivedItemsPacket:
                     // The library has already merged this packet into its list, including full resynchronisations.
@@ -270,16 +278,16 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
                     if (_started) DrawsChanged?.Invoke(_draws);
                     break;
                 case RetrievedPacket retrieved:
-                    foreach (var (key, value) in retrieved.Data) OnStored(key, value);
+                    foreach (var (key, value) in retrieved.Data) OnStored(session, key, value);
                     break;
                 case SetReplyPacket reply:
-                    OnStored(reply.Key, reply.Value);
+                    OnStored(session, reply.Key, reply.Value);
                     break;
             }
         }
     }
 
-    private void OnStored(string key, JToken? value)
+    private void OnStored(ArchipelagoSession session, string key, JToken? value)
     {
         if (_login is null) return;
         var (seed, team) = (_login.Config.Seed, _login.Team);
@@ -287,6 +295,13 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
         {
             _applied = Math.Max(_applied ?? 0, ToInt(value));
             AppliedChanged?.Invoke(_applied.Value);
+            return;
+        }
+
+        if (key == StorageKeys.Hints(team, _login.Slot))
+        {
+            _hints = value is JArray list ? list.ToObject<Hint[]>() ?? [] : [];
+            RaiseHints(session);
             return;
         }
 
@@ -313,6 +328,23 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
         }
     }
 
+    private void RaiseHints(ArchipelagoSession session)
+    {
+        if (!_started || _login is null || _hints is null) return;
+        var own = _login.Slot;
+        var hints = _hints.Select(h => new HintInfo(
+            session.Items.GetItemName(h.ItemId, Game(h.ReceivingPlayer)) ?? $"Item {h.ItemId}",
+            Name(h.ReceivingPlayer), h.ReceivingPlayer == own, Name(h.FindingPlayer), h.FindingPlayer == own, h.LocationId,
+            session.Locations.GetLocationNameFromId(h.LocationId, Game(h.FindingPlayer)) ?? $"Location {h.LocationId}", h.Found)).ToArray();
+        // Same formula as the server. The library's own HintCost lacks the minimum of one point.
+        var percentage = session.RoomState.HintCostPercentage;
+        var cost = percentage == 0 ? 0 : Math.Max(1, (int)(percentage * 0.01 * session.Locations.AllLocations.Count));
+        HintsChanged?.Invoke(new HintState(hints, session.RoomState.HintPoints, cost));
+
+        string Name(int slot) => session.Players.GetPlayerName(slot) ?? $"Player {slot}";
+        string? Game(int slot) => session.Players.GetPlayerInfo(_login.Team, slot)?.Game;
+    }
+
     private void RaiseCurrentState()
     {
         ChecksConfirmed?.Invoke(_checks.ToArray());
@@ -333,7 +365,7 @@ public sealed class ArchipelagoLink(ConnectionSettings settings) : IBingoLink
         var live = _peers.Keys.SelectMany(slot => new[]
         {
             StorageKeys.Applied(seed, team, slot), StorageKeys.Marks(seed, team, slot), StorageKeys.ClientStatus(team, slot),
-        }).Append(StorageKeys.Applied(seed, team, own)).ToArray();
+        }).Append(StorageKeys.Applied(seed, team, own)).Append(StorageKeys.Hints(team, own)).ToArray();
         Send(new SetNotifyPacket { Keys = live });
         Send(new GetPacket { Keys = [.. live, .. _peers.Keys.Select(StorageKeys.SlotData)] });
         // Rebuilds this slot's public marks from the server's own list, in case an update was lost.

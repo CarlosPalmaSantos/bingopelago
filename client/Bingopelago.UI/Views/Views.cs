@@ -110,6 +110,7 @@ public sealed class BoardPanel : UniformGrid
             button.BindClass("sent", new Binding(nameof(NumberViewModel.IsSent)), number);
             button.BindClass("completed", new Binding(nameof(NumberViewModel.IsCompleted)), number);
             button.BindClass("line", new Binding(nameof(NumberViewModel.IsInLine)), number);
+            button.BindClass("hinted", new Binding(nameof(NumberViewModel.IsHinted)), number);
             button.Bind(ToolTip.TipProperty, new Binding(nameof(NumberViewModel.Description)));
             button.Bind(Avalonia.Automation.AutomationProperties.NameProperty, new Binding(nameof(NumberViewModel.Description)));
             Children.Add(button);

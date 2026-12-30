@@ -1,3 +1,4 @@
+import logging
 from typing import Any, ClassVar
 
 from BaseClasses import Tutorial
@@ -67,9 +68,15 @@ class BingoWorld(World):
         create_regions(self)
 
     def create_items(self) -> None:
-        # Starting balls plus one draw per remaining number: exactly enough to call the whole board.
+        # Starting balls plus one draw per remaining number call the whole board. Extra draws replace fillers.
         draws = self.options.max_number.value - self.options.starting_balls.value
         fillers = len(self.multiworld.get_unfilled_locations(self.player)) - draws
+        extra = min(self.options.extra_draws.value, fillers)
+        if extra < self.options.extra_draws.value:
+            logging.warning(f"{self.player_name}: there is only room for {extra} of the "
+                            f"{self.options.extra_draws.value} extra draws.")
+        draws += extra
+        fillers -= extra
         self.multiworld.itempool += [self.create_item(BINGO_DRAW) for _ in range(draws)]
         self.multiworld.itempool += [self.create_item(CONFETTI) for _ in range(fillers)]
 

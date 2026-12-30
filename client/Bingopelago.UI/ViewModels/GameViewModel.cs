@@ -26,6 +26,8 @@ public sealed partial class GameViewModel : ObservableObject
     private bool _loadingRewards;
     private IReadOnlyDictionary<int, Reward>? _rewards;
     private DateTime _lastSave;
+    private HintState? _hints;
+    private bool _askingHint;
 
     public GameViewModel(BingoController controller, LocalStore store, MockControls? mock)
     {
@@ -46,6 +48,7 @@ public sealed partial class GameViewModel : ObservableObject
     public string PlayerName => _controller.Login.PlayerName;
     public IReadOnlyList<NumberViewModel> Numbers { get; }
     public ObservableCollection<PeerViewModel> Peers { get; } = [];
+    public ObservableCollection<HintViewModel> Hints { get; } = [];
     public ObservableCollection<string> Log { get; } = [];
     public bool IsMock => _mock is not null;
 
@@ -58,6 +61,8 @@ public sealed partial class GameViewModel : ObservableObject
     [ObservableProperty] public partial bool HasPeers { get; set; }
     [ObservableProperty] public partial bool AutoCall { get; set; }
     [ObservableProperty] public partial bool ShowRewards { get; set; }
+    [ObservableProperty] public partial string HintText { get; set; } = "Get hint";
+    [ObservableProperty] public partial bool HasHints { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CallText))]
@@ -71,6 +76,7 @@ public sealed partial class GameViewModel : ObservableObject
     public string CallText => AvailableBalls == 0 ? "No balls available" : $"Call ball ({AvailableBalls} available)";
     private bool CanCall => AvailableBalls > 0;
     private bool CanMark => WaitingMarks > 0;
+    private bool CanAskHint => IsOnline && !_askingHint && _hints is { CanAsk: true };
 
     public void Start()
     {
@@ -102,6 +108,18 @@ public sealed partial class GameViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanMark))]
     private void MarkCalled() => _controller.MarkAllCalled();
+
+    [RelayCommand(CanExecute = nameof(CanAskHint))]
+    private async Task AskHintAsync()
+    {
+        // Wait for the answer, so that a double click does not pay for two hints.
+        _askingHint = true;
+        AskHintCommand.NotifyCanExecuteChanged();
+        _controller.AskHint();
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        _askingHint = false;
+        AskHintCommand.NotifyCanExecuteChanged();
+    }
 
     [RelayCommand]
     private void GiveDraw() => _mock?.Room.GiveDraw(_mock.Player);
@@ -182,6 +200,7 @@ public sealed partial class GameViewModel : ObservableObject
         IsOnline = _controller.Status == LinkStatus.Connected;
         if (IsOnline && !wasOnline && _rewards is null) UpdateRewards(); // it may have failed while offline
         IsOffline = _controller.Status == LinkStatus.Disconnected;
+        UpdateHints();
         StatusText = _controller.Status switch
         {
             LinkStatus.Connected => _mock is null ? "Connected" : "Mock session",
@@ -195,6 +214,27 @@ public sealed partial class GameViewModel : ObservableObject
             if (_store.Data.Boards.TryGetValue(_boardKey, out var saved) && saved.Unsent.Length > 0) _controller.RestorePending(saved.Unsent);
         }
         if (_restored && DateTime.UtcNow - _lastSave > SaveInterval) SaveBoard();
+    }
+
+    private void UpdateHints()
+    {
+        AskHintCommand.NotifyCanExecuteChanged();
+        var hints = _controller.Hints;
+        if (hints is null || ReferenceEquals(hints, _hints)) return;
+        _hints = hints;
+        HintText = hints.Cost == 0 ? "Get hints (free)"
+            : $"Get hint: costs {hints.Cost}, you have {hints.Points}";
+
+        var open = hints.Hints.Where(h => !h.IsFound).ToArray();
+        var rows = open.OrderByDescending(h => h.IsForMe).ThenBy(h => h.Finder).ThenBy(h => h.LocationId).Select(h => new HintViewModel(h)).ToArray();
+        if (!rows.SequenceEqual(Hints))
+        {
+            Hints.Clear();
+            foreach (var row in rows) Hints.Add(row);
+        }
+        HasHints = Hints.Count > 0;
+        var mine = hints.Hints.Where(h => h.IsInMyChecks).ToLookup(h => h.LocationId);
+        foreach (var number in Numbers) number.SetHint(mine[Ids.Number(number.Number)].FirstOrDefault());
     }
 
     private void UpdatePeers(IReadOnlyCollection<PeerProgress> peers)
@@ -225,9 +265,11 @@ public sealed partial class NumberViewModel(int number, Action<int> mark) : Obse
     [ObservableProperty] public partial bool IsInLine { get; set; }
     [ObservableProperty] public partial string Description { get; set; } = "";
     [ObservableProperty] public partial string? RewardText { get; set; }
+    [ObservableProperty] public partial bool IsHinted { get; set; }
 
     private string _stateText = "";
     private Reward? _reward;
+    private HintInfo? _hint;
 
     public void Update(NumberState state, bool inLine)
     {
@@ -248,15 +290,37 @@ public sealed partial class NumberViewModel(int number, Action<int> mark) : Obse
     public void SetReward(Reward? reward)
     {
         _reward = reward;
-        RewardText = reward?.Item;
         Describe();
     }
 
-    private void Describe() => Description = _reward is null ? _stateText
-        : $"{_stateText}\nGives {_reward.Item} to {(_reward.IsMine ? "you" : _reward.Receiver)}";
+    /// <summary>A hint makes public what this number gives. It is outlined until the item is found.</summary>
+    public void SetHint(HintInfo? hint)
+    {
+        _hint = hint;
+        IsHinted = hint is { IsFound: false };
+        Describe();
+    }
+
+    private void Describe()
+    {
+        RewardText = _reward?.Item ?? _hint?.Item; // a hinted number shows it even with "Show rewards" off
+        Description = _stateText
+        + (_hint is not null ? $"\nHint: gives {_hint.Item} to {(_hint.IsForMe ? "you" : _hint.Receiver)}"
+            : _reward is not null ? $"\nGives {_reward.Item} to {(_reward.IsMine ? "you" : _reward.Receiver)}" : "");
+    }
 
     [RelayCommand]
     private void Mark() => mark(Number);
+}
+
+/// <summary>One line of the hint list. A record, so that equal lists are not drawn again.</summary>
+public sealed record HintViewModel(string Place, string Detail)
+{
+    public HintViewModel(HintInfo hint) : this(
+        hint.IsInMyChecks ? hint.Location : $"{hint.Finder}: {hint.Location}",
+        hint.IsForMe ? hint.Item : $"{hint.Item} for {hint.Receiver}")
+    {
+    }
 }
 
 public sealed partial class PeerViewModel(int slot, string name) : ObservableObject

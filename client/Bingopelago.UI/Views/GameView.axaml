@@ -37,6 +37,21 @@
           <Button Content="Give a draw" Command="{Binding GiveDrawCommand}" Margin="0,0,8,4"/>
           <Button Content="Drop connection" Command="{Binding DropConnectionCommand}" Margin="0,0,0,4"/>
         </WrapPanel>
+        <Button Content="{Binding HintText}" Command="{Binding AskHintCommand}" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" ToolTip.ShowOnDisabled="True"
+                ToolTip.Tip="Each check gives points. A hint tells you where one of your draws is, and everyone involved sees it."/>
+        <ScrollViewer MaxHeight="110" IsVisible="{Binding HasHints}">
+          <ItemsControl ItemsSource="{Binding Hints}" AutomationProperties.Name="Hints">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HintViewModel">
+                <StackPanel Margin="0,2,12,2">
+                  <TextBlock Text="{Binding Place}" FontSize="12" Foreground="{StaticResource Mauve}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Detail}" FontSize="12" Classes="dim" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
         <ItemsControl ItemsSource="{Binding Peers}" IsVisible="{Binding HasPeers}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PeerViewModel">

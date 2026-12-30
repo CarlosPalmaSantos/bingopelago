@@ -14,6 +14,16 @@ public sealed record PeerProgress(int Slot, string Name, int Marked, int MaxNumb
 /// <summary>What a check gives, and to whom.</summary>
 public sealed record Reward(string Item, string Receiver, bool IsMine);
 
+/// <summary>An Archipelago hint about this slot: an item it needs, or an item someone needs from its checks.</summary>
+public sealed record HintInfo(
+    string Item, string Receiver, bool IsForMe, string Finder, bool IsInMyChecks, long LocationId, string Location, bool IsFound);
+
+/// <summary>Hints known for this slot, and the points it has to ask for more.</summary>
+public sealed record HintState(IReadOnlyList<HintInfo> Hints, int Points, int Cost)
+{
+    public bool CanAsk => Points >= Cost;
+}
+
 /// <summary>The server refused the login or sent data this client cannot use. Retrying will not help.</summary>
 public sealed class LoginRefusedException(string message) : Exception(message);
 
@@ -33,6 +43,7 @@ public interface IBingoLink : IAsyncDisposable
     /// <summary>Balls called by this slot, from DataStorage.</summary>
     event Action<int>? AppliedChanged;
     event Action<PeerProgress>? PeerChanged;
+    event Action<HintState>? HintsChanged;
     event Action<string>? Message;
     /// <summary>A Confetti has just arrived. The only event about a moment: the ones from past sessions are not repeated.</summary>
     event Action? ConfettiReceived;
@@ -48,6 +59,9 @@ public interface IBingoLink : IAsyncDisposable
     void PublishApplied(int applied);
     void PublishMarks(IReadOnlyCollection<long> locations);
     void SendGoal();
+
+    /// <summary>Spends points to learn where one of this slot's Bingo Draws is. The server chooses which one.</summary>
+    void AskHint();
 
     /// <summary>
     /// Asks what the given checks contain. It creates no hints and sends no checks.
