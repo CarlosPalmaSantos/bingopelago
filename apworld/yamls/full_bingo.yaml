@@ -1,0 +1,15 @@
+# One player. Copy it to Archipelago's Players folder and change the name.
+name: Player1
+description: Full bingo board from 1 to 99
+game: Bingopelago
+requires:
+  version: 0.6.4
+
+Bingopelago:
+  max_number: 99          # 50 to 100
+  goal: lines             # lines | complete_all
+  goal_lines: 5           # 1 to 20, only used when goal is lines
+  line_checks: true       # rows and columns are checks too
+  starting_balls: 5       # 1 to 25
+  progression_balancing: 50
+  accessibility: full

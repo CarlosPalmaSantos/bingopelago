@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Bingopelago.Archipelago/Bingopelago.Archipelago.csproj" />
+  <Project Path="Bingopelago.Core/Bingopelago.Core.csproj" />
+  <Project Path="Bingopelago.Mock/Bingopelago.Mock.csproj" />
+  <Project Path="Bingopelago.Tests/Bingopelago.Tests.csproj" />
+  <Project Path="Bingopelago.UI/Bingopelago.UI.csproj" />
+</Solution>

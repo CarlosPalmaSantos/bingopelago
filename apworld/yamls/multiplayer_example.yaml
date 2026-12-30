@@ -1,0 +1,34 @@
+# Three independent players in one file, separated by "---".
+# Each one is a real slot with its own board, balls, checks and connection.
+# You can also use one file per player.
+name: Ana
+game: Bingopelago
+requires:
+  version: 0.6.4
+Bingopelago:
+  max_number: 99
+  goal: lines
+  goal_lines: 5
+  line_checks: true
+  starting_balls: 5
+---
+name: Luis
+game: Bingopelago
+requires:
+  version: 0.6.4
+Bingopelago:
+  max_number: 100
+  goal: complete_all
+  line_checks: true
+  starting_balls: 10
+---
+name: Marta
+game: Bingopelago
+requires:
+  version: 0.6.4
+Bingopelago:
+  max_number: 75
+  goal: lines
+  goal_lines: 8
+  line_checks: false
+  starting_balls: 3

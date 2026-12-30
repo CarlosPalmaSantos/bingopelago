@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Archipelago.MultiClient.Net" Version="6.7.1" />
+    <ProjectReference Include="../Bingopelago.Core/Bingopelago.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,43 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Bingopelago.UI.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Catppuccin Mocha -->
+    <SolidColorBrush x:Key="Crust" Color="#11111b"/>
+    <SolidColorBrush x:Key="Mantle" Color="#181825"/>
+    <SolidColorBrush x:Key="Base" Color="#1e1e2e"/>
+    <SolidColorBrush x:Key="Surface0" Color="#313244"/>
+    <SolidColorBrush x:Key="Surface1" Color="#45475a"/>
+    <SolidColorBrush x:Key="Overlay1" Color="#7f849c"/>
+    <SolidColorBrush x:Key="Subtext0" Color="#a6adc8"/>
+    <SolidColorBrush x:Key="Text" Color="#cdd6f4"/>
+    <SolidColorBrush x:Key="Mauve" Color="#cba6f7"/>
+    <SolidColorBrush x:Key="Red" Color="#f38ba8"/>
+    <SolidColorBrush x:Key="Peach" Color="#fab387"/>
+    <SolidColorBrush x:Key="Yellow" Color="#f9e2af"/>
+    <SolidColorBrush x:Key="Green" Color="#a6e3a1"/>
+    <SolidColorBrush x:Key="Blue" Color="#89b4fa"/>
+
+    <!-- Fluent control colours that do not follow the palette above. -->
+    <SolidColorBrush x:Key="TextControlBackground" Color="#181825"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#313244"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#181825"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#45475a"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#585b70"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#181825"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#313244"/>
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#313244"/>
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="#181825"/>
+    <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
+    <Thickness x:Key="ExpanderContentDownBorderThickness">0</Thickness>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#cba6f7" RegionColor="#1e1e2e" ErrorText="#f38ba8"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="/Styles.axaml"/>
+  </Application.Styles>
+</Application>

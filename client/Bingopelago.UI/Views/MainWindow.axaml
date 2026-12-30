@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Bingopelago.UI.ViewModels"
+        xmlns:v="using:Bingopelago.UI.Views"
+        x:Class="Bingopelago.UI.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Bingopelago" Width="980" Height="720" MinWidth="340" MinHeight="420">
+  <Panel>
+    <v:ConnectionView DataContext="{Binding Connection}" IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsPlaying}"/>
+    <DockPanel IsVisible="{Binding IsPlaying}">
+      <DockPanel DockPanel.Dock="Top" Margin="12,8,12,0">
+        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Leave" Command="{Binding LeaveCommand}"/>
+        <TextBlock Text="{Binding Game.PlayerName}" Classes="heading" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <ContentControl Content="{Binding Game}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:GameViewModel"><v:GameView/></DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+    </DockPanel>
+    <v:ConfettiOverlay x:Name="Confetti"/>
+  </Panel>
+</Window>

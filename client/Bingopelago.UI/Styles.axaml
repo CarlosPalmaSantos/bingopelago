@@ -1,0 +1,80 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource Base}"/>
+    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+  </Style>
+  <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="{StaticResource Subtext0}"/></Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="18"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{StaticResource Surface0}"/>
+    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="14,8"/>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Surface1}"/>
+    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Mantle}"/>
+    <Setter Property="Foreground" Value="{StaticResource Overlay1}"/>
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource Mauve}"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#d8bcfa"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+  </Style>
+
+  <!-- Board numbers. Each state also differs in weight or shape, not only in colour. -->
+  <Style Selector="Button.number">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="2"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Background" Value="{StaticResource Mantle}"/>
+    <Setter Property="Foreground" Value="{StaticResource Overlay1}"/>
+  </Style>
+  <Style Selector="Button.number:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Surface0}"/>
+    <Setter Property="Foreground" Value="{StaticResource Subtext0}"/>
+  </Style>
+  <Style Selector="Button.number.called">
+    <Setter Property="Background" Value="{StaticResource Yellow}"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="CornerRadius" Value="100"/>
+    <Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style Selector="Button.number.called:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Peach}"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+  </Style>
+  <Style Selector="Button.number.sent /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Blue}"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+  </Style>
+  <Style Selector="Button.number.completed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Surface0}"/>
+    <Setter Property="Foreground" Value="{StaticResource Green}"/>
+  </Style>
+  <Style Selector="Button.number.completed"><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="Button.number.line /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Green}"/>
+    <Setter Property="Foreground" Value="{StaticResource Crust}"/>
+  </Style>
+
+  <Style Selector="Ellipse.status"><Setter Property="Fill" Value="{StaticResource Yellow}"/></Style>
+  <Style Selector="Ellipse.status.online"><Setter Property="Fill" Value="{StaticResource Green}"/></Style>
+  <Style Selector="Ellipse.status.offline"><Setter Property="Fill" Value="{StaticResource Red}"/></Style>
+</Styles>
