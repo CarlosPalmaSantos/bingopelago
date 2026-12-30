@@ -94,6 +94,34 @@ class TestManyPlayers(MultiworldTestBase):
                 self.assertFalse(self.multiworld.get_unfilled_locations())
 
 
+class TestNoCircularWaiting(MultiworldTestBase):
+    """Nobody can end up waiting for a player who is waiting for them."""
+
+    def test_playing_with_what_the_client_sees(self) -> None:
+        for seed in range(15):
+            with self.subTest(seed=seed):
+                self.multiworld = setup_multiworld([BingoWorld] * 3, seed=seed)
+                distribute_items_restrictive(self.multiworld)
+                # Plays with slot_data and received items only, without asking the access rules.
+                boards = {p: w.fill_slot_data() for p, w in self.multiworld.worlds.items()}
+                balls = {p: board["starting_balls"] for p, board in boards.items()}
+                checks = {(loc.player, loc.name): loc.item for loc in self.multiworld.get_locations() if loc.address}
+                while True:
+                    ready = []
+                    for player, board in boards.items():
+                        called = set(board["draw_order"][:balls[player]])
+                        names = [f"Number {n}" for n in called]
+                        names += [name for name, line in board_lines(board["max_number"]).items() if called.issuperset(line)]
+                        ready += [(player, name) for name in names if (player, name) in checks]
+                    if not ready:
+                        break
+                    for check in ready:
+                        item = checks.pop(check)
+                        if item.name == "Bingo Draw":
+                            balls[item.player] += 1
+                self.assertFalse(checks, "Some checks can never be reached")
+
+
 class TestSharedVectors(unittest.TestCase):
     """The same file is checked by the C# tests."""
 
