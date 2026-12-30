@@ -7,10 +7,10 @@ Archipelago server. There is no other server and it listens on no ports.
 
 ## Play
 
-1. Copy `dist/bingopelago.apworld` into the `custom_worlds` folder of your Archipelago installation
+1. Download `Bingopelago.exe` and `bingopelago.apworld` from the latest release on GitHub, and copy the APWorld into the `custom_worlds` folder of your Archipelago installation
    (0.6.4 or newer).
 2. Open `Bingopelago.exe`, expand "Create a player file (YAML)", choose your options and save the file in
-   Archipelago's `Players` folder. You can also copy and edit a template from `apworld/yamls/`:
+   Archipelago's `Players` folder. You can also copy and edit a template, from the release or from `apworld/yamls/`:
    - `full_bingo.yaml`: one player.
    - `multiplayer_example.yaml`: three independent players in one file.
 3. Generate and host as usual. Everyone opens `Bingopelago.exe` and connects with their own slot name.
@@ -59,6 +59,16 @@ dotnet publish client/Bingopelago.UI -c Release -r win-x64 -o dist
 
 `PublishSingleFile`, `SelfContained` and the related settings are in `Bingopelago.UI.csproj`. The app is not trimmed,
 because the Archipelago library reads JSON through reflection.
+
+## Release
+
+Push a tag with the new version. GitHub Actions runs the tests, builds the client and the APWorld with that version, and
+publishes them as a release. If a test fails, nothing is published.
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
 
 ## Test
 

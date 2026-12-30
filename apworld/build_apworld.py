@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Packages apworld/bingopelago into dist/bingopelago.apworld. Needs only the Python standard library.
 
-Usage: python apworld/build_apworld.py [output folder]
+Usage: python apworld/build_apworld.py [output folder] [version]
+Without a version it uses the one in archipelago.json.
 """
 import json
 import sys
@@ -20,6 +21,8 @@ def main() -> None:
 
     manifest = json.loads((WORLD / "archipelago.json").read_text(encoding="utf-8"))
     manifest.update(version=CONTAINER_VERSION, compatible_version=CONTAINER_VERSION)
+    if len(sys.argv) > 2:
+        manifest["world_version"] = sys.argv[2]
 
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(WORLD.rglob("*")):

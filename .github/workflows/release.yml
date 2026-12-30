@@ -1,0 +1,62 @@
+# Pushing a tag such as v1.2.0 tests everything, builds the client and the APWorld, and publishes them as a release.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write # to create the release
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get Archipelago to test the APWorld
+        uses: actions/checkout@v7
+        with:
+          repository: ArchipelagoMW/Archipelago
+          ref: "0.6.8"
+          path: archipelago
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Install the test requirements
+        run: python -m pip install -r archipelago/requirements.txt "pytest>=9"
+
+      - name: Test the APWorld
+        env:
+          SKIP_REQUIREMENTS_UPDATE: "1"
+          BINGO_VECTORS: ${{ github.workspace }}/shared/test_vectors.json
+        run: |
+          cp -r apworld/bingopelago archipelago/worlds/
+          cd archipelago
+          python -m pytest -q worlds/bingopelago/test
+
+      - name: Test the client
+        run: dotnet test client/Bingopelago.slnx
+
+      - name: Build the APWorld
+        run: python apworld/build_apworld.py release "${TAG#v}"
+
+      - name: Build the client
+        run: dotnet publish client/Bingopelago.UI -c Release -r win-x64 -o release -p:Version="${TAG#v}"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --verify-tag --generate-notes --title "Bingopelago ${TAG#v}" \
+            release/Bingopelago.exe release/bingopelago.apworld apworld/yamls/*.yaml
